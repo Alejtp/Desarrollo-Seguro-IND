@@ -1,0 +1,27 @@
+/* Reemplazo del carrusel Owl (jQuery) por desplazamiento horizontal nativo */
+.carrusel-destacados { display: flex; gap: 30px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px; }
+.carrusel-destacados .featured-item { flex: 0 0 350px; scroll-snap-align: start; }
+.carrusel-destacados .card-img { object-fit: cover; }
+.food-card img { object-fit: cover; }
+
+/* ---------- Panel de administración ---------- */
+.admin-wrap { display: flex; min-height: 100vh; background: #f6f6f6; }
+.admin-sidebar { width: 230px; background: #0a0252; color: #dcdcf0; padding: 20px 0; position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; }
+.admin-logo { width: 150px; display: block; margin: 0 auto 25px; background: #fff; border-radius: 6px; padding: 6px; }
+.admin-sidebar .nav-link { color: #c9c8e6; padding: 10px 24px; border-left: 3px solid transparent; }
+.admin-sidebar .nav-link:hover { color: #fff; background: rgba(255,255,255,.08); }
+.admin-sidebar .nav-link.active { color: #fff; background: rgba(255,255,255,.15); border-left-color: #fff; }
+.admin-usuario { margin-top: auto; padding: 0 24px; }
+.admin-usuario a { color: #fff; text-decoration: underline; }
+.admin-main { flex: 1; padding: 30px 40px; min-width: 0; }
+.admin-tabla { background: #fff; }
+.admin-tabla td { vertical-align: middle; }
+.admin-miniatura { width: 48px; height: 36px; object-fit: cover; border-radius: 3px; }
+.admin-kpi { border-left: 4px solid #0a0252; }
+.admin-kpi-num { color: #0a0252; font-size: 2.2rem; font-weight: 700; line-height: 1; }
+.admin-form label { font-size: .85rem; margin-bottom: 2px; }
+@media (max-width: 768px) {
+  .admin-wrap { flex-direction: column; }
+  .admin-sidebar { width: 100%; height: auto; position: static; }
+  .admin-main { padding: 20px; }
+}

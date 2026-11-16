@@ -1,0 +1,42 @@
+# Entorno AWS (cada instancia EC2 del Auto Scaling Group).
+# La base de datos es Amazon RDS (PostgreSQL), por eso aquí NO hay servicio "db".
+# El user-data de la plantilla de lanzamiento genera el archivo .env con el
+# endpoint de RDS y los secretos, y ejecuta:
+#   docker compose -f docker-compose.aws.yml up -d --build
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    image: pnk-backend:latest
+    restart: always
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      PGHOST: ${PGHOST:?Falta PGHOST (endpoint RDS)}
+      PGPORT: ${PGPORT:-5432}
+      PGDATABASE: ${PGDATABASE:-pnk_security}
+      PGUSER: ${PGUSER:-pnk}
+      PGPASSWORD: ${PGPASSWORD}
+      PGSSL: "true"
+      JWT_SECRET: ${JWT_SECRET}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-3}
+      ADMIN_EMAIL: ${ADMIN_EMAIL}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      INSTANCE_ID: ${INSTANCE_ID:-}
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  frontend:
+    build: ./frontend
+    image: pnk-frontend:latest
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }

@@ -1,0 +1,8 @@
+**/node_modules
+**/dist
+.git
+legacy
+docs
+infra
+*.env
+.env*

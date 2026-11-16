@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+*.env
+!.env.example
+infra/aws/.estado
+infra/aws/*.pem
+infra/aws/certs/
+*.log
+.DS_Store
