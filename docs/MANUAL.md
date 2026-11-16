@@ -111,8 +111,8 @@ En el entorno local, la base de datos es un tercer contenedor (`db`).
 El proyecto parte de la rama `mejoras` del repositorio del equipo (`renato-26/Desarrollo-seguro`), que se copió a un repositorio propio. Esa historia quedó como `main`, y todo el trabajo nuevo está en la rama **`alejandro`**.
 
 ```bash
-git clone https://github.com/USUARIO/REPO.git
-cd REPO
+git clone https://github.com/Alejtp/Desarrollo-Seguro-IND.git
+cd Desarrollo-Seguro-IND
 git checkout alejandro
 ```
 
@@ -300,8 +300,8 @@ Al arrancar, cada instancia ejecuta `infra/aws/user-data.sh`: instala Docker, Co
 4. Clonar el repositorio y configurar:
 
 ```bash
-git clone https://github.com/USUARIO/REPO.git
-cd REPO && git checkout alejandro
+git clone https://github.com/Alejtp/Desarrollo-Seguro-IND.git
+cd Desarrollo-Seguro-IND && git checkout alejandro
 cp infra/aws/config.env.example infra/aws/config.env
 nano infra/aws/config.env        # REPO_URL y, si se quiere, ADMIN_EMAIL
 ```
