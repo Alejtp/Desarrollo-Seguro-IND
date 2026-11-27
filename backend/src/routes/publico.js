@@ -5,14 +5,22 @@ const { requiereSesion } = require('../middleware/auth');
 
 const router = express.Router();
 
-// Listado de restaurantes activos (portada).
-router.get('/restaurantes', async (_req, res, next) => {
+// Listado de restaurantes activos (portada), con búsqueda opcional por nombre.
+// ASVS 1.2.4: el texto buscado viaja como parámetro ($1) y nunca se concatena
+// en el SQL, por eso un nombre con apóstrofo (p. ej. "d'Armando") es un valor
+// legítimo y no rompe la consulta.
+const qBusqueda = z.object({ q: z.string().trim().max(100).optional() });
+
+router.get('/restaurantes', validar({ query: qBusqueda }), async (req, res, next) => {
   try {
+    const q = req.consulta.q || null;
     const { rows } = await query(
       `SELECT r.id, r.nombre, r.foto, r.fono, r.email, d.calle, d.numero, d.comuna, d.region
          FROM restaurantes r JOIN direcciones d ON d.id = r.direcciones_id
         WHERE r.eliminado IS NULL
-        ORDER BY r.nombre`
+          AND ($1::text IS NULL OR r.nombre ILIKE '%' || $1 || '%')
+        ORDER BY r.nombre`,
+      [q]
     );
     res.json(rows);
   } catch (e) { next(e); }

@@ -8,3 +8,4 @@ infra/aws/*.pem
 infra/aws/certs/
 *.log
 .DS_Store
+reports/

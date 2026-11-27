@@ -36,18 +36,34 @@ router.post('/', validar({ body: z.object({ itemId: id }) }), async (req, res, n
       [req.body.itemId]
     );
     if (!rows[0]) return res.status(404).json({ error: 'Producto no encontrado' });
-    await query(
-      'INSERT INTO carrito_items (usuario_id, restaurante_id, item_id) VALUES ($1,$2,$3)',
+    const ins = await query(
+      'INSERT INTO carrito_items (usuario_id, restaurante_id, item_id) VALUES ($1,$2,$3) RETURNING id',
       [req.usuario.id, rows[0].rid, rows[0].id]
     );
-    res.status(201).json({ ok: true });
+    res.status(201).json({ ok: true, id: ins.rows[0].id });
   } catch (e) { next(e); }
 });
 
-// Solo puede borrar líneas propias (usuario_id del token).
+// Autorización a nivel de registro (ASVS V8): la condición usuario_id = <usuario
+// de la sesión> va en la propia consulta. Si la línea es de otra cuenta se
+// responde 404, igual que si no existiera, para no revelar registros ajenos.
+router.get('/:id', validar({ params: paramsId }), async (req, res, next) => {
+  try {
+    const { rows } = await query(
+      `SELECT ci.id, ci.restaurante_id, ci.creado, i.id AS item_id, i.nombre, i.precio
+         FROM carrito_items ci JOIN items i ON i.id = ci.item_id
+        WHERE ci.id = $1 AND ci.usuario_id = $2`,
+      [req.params.id, req.usuario.id]
+    );
+    if (!rows[0]) return res.status(404).json({ error: 'No encontrado' });
+    res.json(rows[0]);
+  } catch (e) { next(e); }
+});
+
 router.delete('/:id', validar({ params: paramsId }), async (req, res, next) => {
   try {
-    await query('DELETE FROM carrito_items WHERE id = $1 AND usuario_id = $2', [req.params.id, req.usuario.id]);
+    const r = await query('DELETE FROM carrito_items WHERE id = $1 AND usuario_id = $2', [req.params.id, req.usuario.id]);
+    if (!r.rowCount) return res.status(404).json({ error: 'No encontrado' });
     res.json({ ok: true });
   } catch (e) { next(e); }
 });

@@ -6,7 +6,10 @@ WORKDIR /app
 COPY backend/package*.json ./
 RUN npm ci --omit=dev && npm cache clean --force
 COPY backend/src ./src
-COPY db/init.sql ./sql/init.sql
+COPY db/migraciones ./migraciones
+# Versión publicada (commit de Git), expuesta en /api/version
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 # Ejecutar sin privilegios de root
 USER node
 EXPOSE 4000

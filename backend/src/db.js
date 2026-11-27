@@ -3,13 +3,16 @@ const path = require('path');
 const { Pool } = require('pg');
 const bcrypt = require('bcryptjs');
 const config = require('./config');
+const log = require('./logger');
 
 const pool = new Pool(config.db);
 
 pool.on('error', (err) => {
-  console.error('[db] error inesperado en el pool:', err.message);
+  log.error('db_pool_error', { codigo: err.code });
 });
 
+// Se llama a pool.query en cada invocación (no se guarda la referencia),
+// lo que permite simular fallos de la base de datos en las pruebas.
 const query = (texto, params) => pool.query(texto, params);
 
 async function esperarBD(intentos = 30) {
@@ -18,37 +21,62 @@ async function esperarBD(intentos = 30) {
       await pool.query('SELECT 1');
       return;
     } catch (err) {
-      console.log(`[db] esperando a PostgreSQL (${i}/${intentos}): ${err.code || err.message}`);
+      log.info('db_esperando', { intento: i, de: intentos, codigo: err.code });
       await new Promise((r) => setTimeout(r, 2000));
     }
   }
   throw new Error('No fue posible conectar con PostgreSQL');
 }
 
-// Aplica db/init.sql si la base está vacía. Se usa un advisory lock para que,
-// cuando el Auto Scaling Group levanta varias instancias a la vez contra la
-// misma RDS, solo una ejecute la migración.
+// ---------------------------------------------------------------- migraciones
+// Los archivos db/migraciones/NNN_nombre.sql se aplican en orden, una sola vez,
+// dentro de una transacción. La tabla schema_migraciones registra cuáles se
+// aplicaron. Un advisory lock evita que dos instancias del Auto Scaling Group
+// migren la misma RDS al mismo tiempo.
+function carpetaMigraciones() {
+  const candidatos = [
+    process.env.MIGRACIONES_DIR,
+    path.join(__dirname, '..', 'migraciones'), // imagen Docker
+    path.join(__dirname, '..', '..', 'db', 'migraciones'), // repositorio
+  ].filter(Boolean);
+  const dir = candidatos.find((c) => fs.existsSync(c));
+  if (!dir) throw new Error('No se encontró la carpeta de migraciones');
+  return dir;
+}
+
 async function migrar() {
-  const cliente = await pool.connect();
+  const dir = carpetaMigraciones();
+  const archivos = fs.readdirSync(dir).filter((f) => /^\d{3}_.+\.sql$/.test(f)).sort();
+  const c = await pool.connect();
   try {
-    await cliente.query('SELECT pg_advisory_lock(424242)');
-    const { rows } = await cliente.query("SELECT to_regclass('public.restaurantes') AS t");
-    if (!rows[0].t) {
-      // En Docker el script se copia a /app/sql; en desarrollo se usa db/init.sql del repo.
-      const candidatos = [
-        process.env.INIT_SQL_PATH,
-        path.join(__dirname, '..', 'sql', 'init.sql'),
-        path.join(__dirname, '..', '..', 'db', 'init.sql'),
-      ].filter(Boolean);
-      const archivo = candidatos.find((c) => fs.existsSync(c));
-      if (!archivo) throw new Error('No se encontró init.sql');
-      const sql = fs.readFileSync(archivo, 'utf8');
-      console.log('[db] base vacía: aplicando', archivo);
-      await cliente.query(sql);
+    await c.query('SELECT pg_advisory_lock(424242)');
+    await c.query(`CREATE TABLE IF NOT EXISTS schema_migraciones (
+                     version VARCHAR(100) PRIMARY KEY,
+                     aplicada TIMESTAMPTZ NOT NULL DEFAULT now())`);
+    // Bases creadas con el init.sql anterior (sin control de migraciones).
+    const previa = await c.query("SELECT to_regclass('public.restaurantes') AS t");
+    const registradas = await c.query('SELECT version FROM schema_migraciones');
+    if (previa.rows[0].t && registradas.rowCount === 0) {
+      await c.query("INSERT INTO schema_migraciones (version) VALUES ('001_esquema_inicial.sql')");
+    }
+    const aplicadas = new Set((await c.query('SELECT version FROM schema_migraciones')).rows.map((r) => r.version));
+    for (const archivo of archivos) {
+      if (aplicadas.has(archivo)) continue;
+      const sql = fs.readFileSync(path.join(dir, archivo), 'utf8');
+      await c.query('BEGIN');
+      try {
+        await c.query(sql);
+        await c.query('INSERT INTO schema_migraciones (version) VALUES ($1)', [archivo]);
+        await c.query('COMMIT');
+        log.info('migracion_aplicada', { version: archivo });
+      } catch (e) {
+        await c.query('ROLLBACK');
+        throw e;
+      }
     }
   } finally {
-    await cliente.query('SELECT pg_advisory_unlock(424242)').catch(() => {});
-    cliente.release();
+    await c.query('SELECT pg_advisory_unlock(424242)').catch(() => {});
+    c.release();
   }
 }
 
@@ -57,7 +85,7 @@ async function migrar() {
 async function asegurarAdmin() {
   const { email, password, nombre } = config.admin;
   if (!email || !password) {
-    console.warn('[db] ADMIN_EMAIL/ADMIN_PASSWORD no definidos: no se crea administrador');
+    log.info('admin_no_configurado');
     return;
   }
   const hash = await bcrypt.hash(password, 12);

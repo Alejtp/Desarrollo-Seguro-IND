@@ -8,7 +8,9 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    image: pnk-backend:latest
+      args:
+        APP_VERSION: ${APP_VERSION:-dev}
+    image: pnk-backend:${APP_VERSION:-dev}
     restart: always
     environment:
       NODE_ENV: production
@@ -31,7 +33,7 @@ services:
 
   frontend:
     build: ./frontend
-    image: pnk-frontend:latest
+    image: pnk-frontend:${APP_VERSION:-dev}
     restart: always
     ports:
       - "80:80"

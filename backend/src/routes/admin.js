@@ -265,6 +265,10 @@ router.put('/usuarios/:id', validar({ params: paramsId, body: esquemaUsuario }),
       [b.nombre, b.email, b.rol, b.activo ?? null, hash, req.params.id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'No encontrado' });
+    // Cambiar rol, contraseña o desactivar invalida las sesiones abiertas del usuario.
+    if (hash || b.activo === false) {
+      await query('UPDATE sesiones SET revocada = now() WHERE usuario_id = $1 AND revocada IS NULL', [req.params.id]);
+    }
     res.json(rows[0]);
   } catch (e) { next(e); }
 });
@@ -274,6 +278,7 @@ router.delete('/usuarios/:id', validar({ params: paramsId }), async (req, res, n
   try {
     if (req.params.id === req.usuario.id) return res.status(400).json({ error: 'No puede desactivarse a sí mismo' });
     await query('UPDATE usuarios SET activo = FALSE WHERE id = $1', [req.params.id]);
+    await query('UPDATE sesiones SET revocada = now() WHERE usuario_id = $1 AND revocada IS NULL', [req.params.id]);
     res.json({ ok: true });
   } catch (e) { next(e); }
 });
