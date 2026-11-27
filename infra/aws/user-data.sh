@@ -26,10 +26,16 @@ curl -fsSL "https://github.com/docker/buildx/releases/download/v0.17.1/buildx-v0
   -o /usr/libexec/docker/cli-plugins/docker-buildx
 chmod +x /usr/libexec/docker/cli-plugins/docker-compose /usr/libexec/docker/cli-plugins/docker-buildx
 
-# 2) Código de la aplicación
+# 2) Código de la aplicación en la versión registrada por el despliegue
+#    (/pnk/app/APP_VERSION = SHA del commit; si no existe se usa la rama).
+VERSION_PEDIDA=$(aws ssm get-parameter --region "$REGION" --name "$PARAM_PREFIX/APP_VERSION" \
+  --query Parameter.Value --output text 2>/dev/null || echo "$BRANCH")
 rm -rf "$APP_DIR"
-git clone --depth 1 --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
+git clone --branch "$BRANCH" "$REPO_URL" "$APP_DIR"
 cd "$APP_DIR"
+git checkout --detach "$VERSION_PEDIDA"
+APP_VERSION=$(git rev-parse HEAD)
+echo "[pnk] versión a publicar: $APP_VERSION"
 
 # 3) Secretos desde SSM Parameter Store (SecureString) usando el rol de la instancia
 param() {
@@ -52,6 +58,7 @@ ADMIN_PASSWORD=$(param ADMIN_PASSWORD)
 COOKIE_SECURE=$(param COOKIE_SECURE)
 TRUST_PROXY_HOPS=3
 INSTANCE_ID=$INSTANCE_ID
+APP_VERSION=$APP_VERSION
 EOF
 
 # 4) Construir y levantar los contenedores

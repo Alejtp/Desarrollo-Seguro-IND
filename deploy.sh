@@ -8,6 +8,8 @@
 #   ./deploy.sh aws         Crea toda la infraestructura en AWS (RDS, ALB, Auto Scaling)
 #   ./deploy.sh estado      Estado de AWS (instancias, salud, balanceo)
 #   ./deploy.sh destruir    Elimina toda la infraestructura de AWS
+#   ./deploy.sh jenkins     Crea el servidor Jenkins en una EC2 (MI_IP=<su IP> ./deploy.sh jenkins)
+#   ./deploy.sh desplegar <ambiente> <sha>   Publica un commit (lo usa Jenkins)
 #
 #  Cloudflare (DNS + HTTPS) se configura manualmente: ver docs/MANUAL.md
 # =====================================================================
@@ -66,5 +68,7 @@ case "${1:-}" in
   aws)      bash infra/aws/aws.sh crear ;;
   estado)   bash infra/aws/aws.sh estado ;;
   destruir) bash infra/aws/aws.sh destruir ;;
-  *) sed -n '3,13p' "$0"; exit 1 ;;
+  jenkins)  bash infra/jenkins/crear-jenkins.sh crear ;;
+  desplegar) shift; bash scripts/desplegar.sh "$@" ;;
+  *) sed -n '3,15p' "$0"; exit 1 ;;
 esac

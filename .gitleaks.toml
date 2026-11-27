@@ -1,0 +1,12 @@
+# Configuración de gitleaks (búsqueda de secretos en el historial de Git).
+# Se usan las reglas por defecto; solo se excluyen valores ficticios de pruebas.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Valores ficticios usados solo en pruebas automatizadas y ejemplos"
+paths = [
+  '''backend/test/helpers\.js''',
+  '''\.env\.example''',
+  '''docs/.*''',
+]

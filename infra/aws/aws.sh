@@ -33,6 +33,7 @@ ASG_MAX="${ASG_MAX:-4}"
 ASG_DESEADO="${ASG_DESEADO:-2}"
 CPU_OBJETIVO="${CPU_OBJETIVO:-50}"
 DB_CLASS="${DB_CLASS:-db.t3.micro}"
+MULTI_AZ="${MULTI_AZ:-true}"                  # RDS con réplica en espera en otra AZ
 DB_NAME="${DB_NAME:-pnk_security}"
 DB_USER="${DB_USER:-pnkadmin}"
 ADMIN_EMAIL="${ADMIN_EMAIL:-admin@pnk.cl}"
@@ -116,7 +117,7 @@ crear() {
   echo "ALB=$SG_ALB  APP=$SG_APP  RDS=$SG_RDS"
 
   # ---------------------------------------------------------------- RDS
-  paso "3/9 Amazon RDS PostgreSQL ($DB_CLASS) - puede tardar 5 a 10 minutos"
+  paso "3/9 Amazon RDS PostgreSQL ($DB_CLASS, Multi-AZ=$MULTI_AZ) - puede tardar 10 a 20 minutos"
   DB_ID="$PROYECTO-db"
   DB_PASS="$(leer DB_PASS)"; [[ -n "$DB_PASS" ]] || { DB_PASS="$(aleatorio 48 32)"; guardar DB_PASS "$DB_PASS"; }
   aws rds create-db-subnet-group --db-subnet-group-name "$PROYECTO-db-subnets" \
@@ -135,10 +136,18 @@ crear() {
       --no-publicly-accessible \
       --storage-encrypted \
       --backup-retention-period 1 \
-      --no-multi-az \
+      $([[ "$MULTI_AZ" == "true" ]] && echo --multi-az || echo --no-multi-az) \
       --tags Key=Proyecto,Value="$PROYECTO" >/dev/null
   fi
   guardar DB_ID "$DB_ID"
+  # Si la RDS ya existía sin Multi-AZ, se convierte (sin pérdida de datos).
+  ACTUAL_MAZ=$(aws rds describe-db-instances --db-instance-identifier "$DB_ID" --query 'DBInstances[0].MultiAZ' --output text)
+  if [[ "$MULTI_AZ" == "true" && "$ACTUAL_MAZ" == "False" ]]; then
+    echo "Convirtiendo $DB_ID a Multi-AZ..."
+    aws rds wait db-instance-available --db-instance-identifier "$DB_ID"
+    aws rds modify-db-instance --db-instance-identifier "$DB_ID" --multi-az --apply-immediately >/dev/null
+    sleep 30
+  fi
   echo "Esperando a que RDS esté disponible..."
   aws rds wait db-instance-available --db-instance-identifier "$DB_ID"
   DB_HOST=$(aws rds describe-db-instances --db-instance-identifier "$DB_ID" --query 'DBInstances[0].Endpoint.Address' --output text)
@@ -163,6 +172,9 @@ crear() {
   ssm PGHOST "$DB_HOST"; ssm PGDATABASE "$DB_NAME"; ssm PGUSER "$DB_USER"; ssm PGPASSWORD "$DB_PASS"
   ssm JWT_SECRET "$JWT_SECRET"; ssm ADMIN_EMAIL "$ADMIN_EMAIL"; ssm ADMIN_PASSWORD "$ADMIN_PASSWORD"
   ssm COOKIE_SECURE "$COOKIE_SECURE"
+  # Versión a publicar: solo se crea si no existe (luego la cambia scripts/desplegar.sh)
+  aws ssm get-parameter --name "$PARAM_PREFIX/APP_VERSION" >/dev/null 2>&1 \
+    || aws ssm put-parameter --name "$PARAM_PREFIX/APP_VERSION" --value "$BRANCH" --type String >/dev/null
   echo "Parámetros guardados en $PARAM_PREFIX/*"
 
   # ------------------------------------------------------- launch template
@@ -246,7 +258,7 @@ JSON
       --launch-template LaunchTemplateName="$LT_NAME",Version='$Default' \
       --min-size "$ASG_MIN" --max-size "$ASG_MAX" --desired-capacity "$ASG_DESEADO"
     aws autoscaling start-instance-refresh --auto-scaling-group-name "$ASG_NAME" \
-      --preferences MinHealthyPercentage=50,InstanceWarmup=300 >/dev/null || true
+      --preferences MinHealthyPercentage=100,MaxHealthyPercentage=200,InstanceWarmup=300 >/dev/null || true
     echo "ASG actualizado (instance refresh iniciado para aplicar la nueva versión)"
   else
     aws autoscaling create-auto-scaling-group --auto-scaling-group-name "$ASG_NAME" \
@@ -322,7 +334,7 @@ destruir() {
   aws rds wait db-instance-deleted --db-instance-identifier "$DB_ID" 2>/dev/null || true
   aws rds delete-db-subnet-group --db-subnet-group-name "$PROYECTO-db-subnets" 2>/dev/null || true
   paso "Eliminando parámetros SSM y Security Groups"
-  for p in PGHOST PGDATABASE PGUSER PGPASSWORD JWT_SECRET ADMIN_EMAIL ADMIN_PASSWORD COOKIE_SECURE; do
+  for p in PGHOST PGDATABASE PGUSER PGPASSWORD JWT_SECRET ADMIN_EMAIL ADMIN_PASSWORD COOKIE_SECURE APP_VERSION; do
     aws ssm delete-parameter --name "$PARAM_PREFIX/$p" 2>/dev/null || true
   done
   sleep 20   # las interfaces de red del ALB tardan en liberarse
