@@ -50,10 +50,13 @@ router.post('/', validar({ body: z.object({ itemId: id }) }), async (req, res, n
 router.get('/:id', validar({ params: paramsId }), async (req, res, next) => {
   try {
     const { rows } = await query(
-      `SELECT ci.id, ci.restaurante_id, ci.creado, i.id AS item_id, i.nombre, i.precio
-         FROM carrito_items ci JOIN items i ON i.id = ci.item_id
-        WHERE ci.id = $1 AND ci.usuario_id = $2`,
-      [req.params.id, req.usuario.id]
+      `SELECT ci.id, ci.restaurante_id, r.nombre AS restaurante, ci.creado,
+              i.id AS item_id, i.nombre, i.precio
+         FROM carrito_items ci
+         JOIN items i ON i.id = ci.item_id
+         JOIN restaurantes r ON r.id = ci.restaurante_id
+        WHERE ci.id = $1`,
+      [req.params.id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'No encontrado' });
     res.json(rows[0]);
