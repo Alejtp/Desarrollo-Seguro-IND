@@ -3,6 +3,8 @@ dist/
 .env
 *.env
 !.env.example
+# Definición de ambientes de despliegue (sin secretos)
+!infra/aws/ambientes/*.env
 infra/aws/.estado
 infra/aws/*.pem
 infra/aws/certs/
