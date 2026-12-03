@@ -240,9 +240,16 @@ JSON
     [[ "$EXISTENTES" == *443* ]] || aws elbv2 create-listener --load-balancer-arn "$ALB_ARN" --protocol HTTPS --port 443 \
       --certificates CertificateArn="$CERT_ARN" --ssl-policy ELBSecurityPolicy-TLS13-1-2-2021-06 \
       --default-actions Type=forward,TargetGroupArn="$TG_ARN" >/dev/null
-    [[ "$EXISTENTES" == *80* ]] || aws elbv2 create-listener --load-balancer-arn "$ALB_ARN" --protocol HTTP --port 80 \
-      --default-actions 'Type=redirect,RedirectConfig={Protocol=HTTPS,Port=443,StatusCode=HTTP_301}' >/dev/null
-    echo "Listeners: 443 (HTTPS, certificado de origen) y 80 -> 443"
+    if [[ "$EXISTENTES" == *80* ]]; then
+      # El listener 80 creado antes (forward) pasa a redirigir a HTTPS.
+      L80=$(aws elbv2 describe-listeners --load-balancer-arn "$ALB_ARN" --query 'Listeners[?Port==`80`].ListenerArn' --output text)
+      aws elbv2 modify-listener --listener-arn "$L80" \
+        --default-actions 'Type=redirect,RedirectConfig={Protocol=HTTPS,Port=443,StatusCode=HTTP_301}' >/dev/null
+    else
+      aws elbv2 create-listener --load-balancer-arn "$ALB_ARN" --protocol HTTP --port 80 \
+        --default-actions 'Type=redirect,RedirectConfig={Protocol=HTTPS,Port=443,StatusCode=HTTP_301}' >/dev/null
+    fi
+    echo "Listeners: 443 (HTTPS, certificado de origen de Cloudflare) y 80 -> 443"
   else
     [[ "$EXISTENTES" == *80* ]] || aws elbv2 create-listener --load-balancer-arn "$ALB_ARN" --protocol HTTP --port 80 \
       --default-actions Type=forward,TargetGroupArn="$TG_ARN" >/dev/null
@@ -304,7 +311,9 @@ estado() {
   aws elbv2 describe-target-health --target-group-arn "$TG_ARN" \
     --query 'TargetHealthDescriptions[].[Target.Id,TargetHealth.State,TargetHealth.Reason]' --output table 2>/dev/null || true
   paso "Prueba del balanceo (5 peticiones a /api/health)"
-  for _ in 1 2 3 4 5; do curl -s -m 5 "http://$ALB_DNS/api/health" || echo "(sin respuesta aún)"; echo; done
+  PROTO=http; [[ -n "$(leer CERT_ARN)" ]] && PROTO=https
+  # -k: el certificado de origen de Cloudflare no es válido para el nombre del ALB
+  for _ in 1 2 3 4 5; do curl -sk -m 5 "$PROTO://$ALB_DNS/api/health" || echo "(sin respuesta aún)"; echo; done
   echo; verde "URL del ALB: http://$ALB_DNS"
 }
 
