@@ -1,0 +1,398 @@
+Started by user Alejandro Joel Tapia Paz
+Obtained Jenkinsfile from git https://github.com/Alejtp/Desarrollo-Seguro-IND.git
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/jenkins_home/workspace/pnk-pipeline
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Declarative: Checkout SCM)
+[Pipeline] checkout
+The recommended git tool is: git
+No credentials specified
+Cloning the remote Git repository
+Cloning repository https://github.com/Alejtp/Desarrollo-Seguro-IND.git
+ > git init /var/jenkins_home/workspace/pnk-pipeline # timeout=10
+Fetching upstream changes from https://github.com/Alejtp/Desarrollo-Seguro-IND.git
+ > git --version # timeout=10
+ > git --version # 'git version 2.47.3'
+ > git fetch --tags --force --progress -- https://github.com/Alejtp/Desarrollo-Seguro-IND.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+ > git config remote.origin.url https://github.com/Alejtp/Desarrollo-Seguro-IND.git # timeout=10
+ > git config --add remote.origin.fetch +refs/heads/*:refs/remotes/origin/* # timeout=10
+Avoid second fetch
+ > git rev-parse refs/remotes/origin/alejandro^{commit} # timeout=10
+Checking out Revision 4a033b6f156628df51df6f5351c3471befe01adb (refs/remotes/origin/alejandro)
+ > git config core.sparsecheckout # timeout=10
+ > git checkout -f 4a033b6f156628df51df6f5351c3471befe01adb # timeout=10
+Commit message: "fix: versionar infra/aws/ambientes/pruebas.env (lo excluía el patrón *.env)"
+First time build. Skipping changelog.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] timeout
+17:25:05  Timeout set to expire in 1 hr 15 min
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (1. Obtener commit)
+[Pipeline] checkout
+17:25:05  The recommended git tool is: git
+17:25:05  No credentials specified
+17:25:05   > git rev-parse --resolve-git-dir /var/jenkins_home/workspace/pnk-pipeline/.git # timeout=10
+17:25:05  Fetching changes from the remote Git repository
+17:25:05   > git config remote.origin.url https://github.com/Alejtp/Desarrollo-Seguro-IND.git # timeout=10
+17:25:05  Fetching upstream changes from https://github.com/Alejtp/Desarrollo-Seguro-IND.git
+17:25:05   > git --version # timeout=10
+17:25:05   > git --version # 'git version 2.47.3'
+17:25:05   > git fetch --tags --force --progress -- https://github.com/Alejtp/Desarrollo-Seguro-IND.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+17:25:05   > git rev-parse refs/remotes/origin/alejandro^{commit} # timeout=10
+17:25:05  Checking out Revision 4a033b6f156628df51df6f5351c3471befe01adb (refs/remotes/origin/alejandro)
+17:25:05   > git config core.sparsecheckout # timeout=10
+17:25:05   > git checkout -f 4a033b6f156628df51df6f5351c3471befe01adb # timeout=10
+17:25:05  Commit message: "fix: versionar infra/aws/ambientes/pruebas.env (lo excluía el patrón *.env)"
+[Pipeline] script
+[Pipeline] {
+[Pipeline] sh
+17:25:06  + git rev-parse HEAD
+[Pipeline] sh
+17:25:06  + git log -1 --pretty=%s
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] sh
+17:25:07  + git log -1 --pretty=Commit %H%nAutor: %an%nFecha: %ad%nMensaje: %s
+17:25:07  Commit 4a033b6f156628df51df6f5351c3471befe01adb
+17:25:07  Autor: Alejandro Tapia
+17:25:07  Fecha: Thu Dec 3 17:02:34 2026 -0300
+17:25:07  Mensaje: fix: versionar infra/aws/ambientes/pruebas.env (lo excluía el patrón *.env)
+[Pipeline] sh
+17:25:07  + mkdir -p reports
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (2. Instalar dependencias)
+[Pipeline] parallel
+[Pipeline] { (Branch: backend)
+[Pipeline] { (Branch: frontend)
+[Pipeline] stage
+[Pipeline] { (backend)
+[Pipeline] stage
+[Pipeline] { (frontend)
+[Pipeline] dir
+17:25:07  Running in /var/jenkins_home/workspace/pnk-pipeline/backend
+[Pipeline] {
+[Pipeline] dir
+17:25:07  Running in /var/jenkins_home/workspace/pnk-pipeline/frontend
+[Pipeline] {
+[Pipeline] sh
+[Pipeline] sh
+17:25:08  + npm ci
+17:25:08  + npm ci
+17:25:13  npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+17:25:13  
+17:25:13  added 66 packages in 5s
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+17:25:13  
+17:25:13  added 229 packages in 5s
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // parallel
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (3. Pruebas)
+[Pipeline] sh
+17:25:14  + docker run -d --rm --name pg-ci-1 --network ci -e POSTGRES_USER=pnk -e POSTGRES_PASSWORD=ci-temporal -e POSTGRES_DB=pnk_test postgres:16-alpine
+17:25:14  Unable to find image 'postgres:16-alpine' locally
+17:25:14  16-alpine: Pulling from library/postgres
+17:25:14  881fc932939e: Pulling fs layer
+17:25:14  6cedc56424d1: Pulling fs layer
+17:25:14  59b353deb50e: Pulling fs layer
+17:25:14  7a36a4ed4172: Pulling fs layer
+17:25:14  cc382d912eb7: Pulling fs layer
+17:25:14  576cb8ef4643: Pulling fs layer
+17:25:14  47714f1b82c2: Pulling fs layer
+17:25:14  8e5860b895ab: Pulling fs layer
+17:25:14  b9f6a8f632b2: Pulling fs layer
+17:25:14  98e9a0326760: Pulling fs layer
+17:25:14  576cb8ef4643: Waiting
+17:25:14  47714f1b82c2: Waiting
+17:25:14  8e5860b895ab: Waiting
+17:25:14  b9f6a8f632b2: Waiting
+17:25:14  98e9a0326760: Waiting
+17:25:14  7a36a4ed4172: Waiting
+17:25:14  cc382d912eb7: Waiting
+17:25:14  59b353deb50e: Verifying Checksum
+17:25:14  59b353deb50e: Download complete
+17:25:14  6cedc56424d1: Verifying Checksum
+17:25:14  6cedc56424d1: Download complete
+17:25:14  881fc932939e: Download complete
+17:25:14  7a36a4ed4172: Verifying Checksum
+17:25:14  7a36a4ed4172: Download complete
+17:25:14  cc382d912eb7: Verifying Checksum
+17:25:14  cc382d912eb7: Download complete
+17:25:14  47714f1b82c2: Verifying Checksum
+17:25:14  47714f1b82c2: Download complete
+17:25:14  8e5860b895ab: Verifying Checksum
+17:25:14  8e5860b895ab: Download complete
+17:25:14  98e9a0326760: Verifying Checksum
+17:25:14  98e9a0326760: Download complete
+17:25:14  b9f6a8f632b2: Verifying Checksum
+17:25:14  b9f6a8f632b2: Download complete
+17:25:14  881fc932939e: Pull complete
+17:25:14  6cedc56424d1: Pull complete
+17:25:15  59b353deb50e: Pull complete
+17:25:15  7a36a4ed4172: Pull complete
+17:25:15  cc382d912eb7: Pull complete
+17:25:15  576cb8ef4643: Verifying Checksum
+17:25:15  576cb8ef4643: Download complete
+17:25:19  576cb8ef4643: Pull complete
+17:25:19  47714f1b82c2: Pull complete
+17:25:19  8e5860b895ab: Pull complete
+17:25:19  b9f6a8f632b2: Pull complete
+17:25:19  98e9a0326760: Pull complete
+17:25:19  Digest: sha256:f2f98726820d0342055351c6e9d36e705f5bfffb3dd53ff556325114b08afb6d
+17:25:19  Status: Downloaded newer image for postgres:16-alpine
+17:25:20  7f4e242169510ab230331278ba721415b0877762c3531ea36e5c4787882a506a
+17:25:20  + seq 1 30
+17:25:20  + docker exec pg-ci-1 pg_isready -U pnk -d pnk_test
+17:25:20  /run/postgresql:5432 - no response
+17:25:20  + sleep 2
+17:25:23  + docker exec pg-ci-1 pg_isready -U pnk -d pnk_test
+17:25:23  /run/postgresql:5432 - accepting connections
+17:25:23  + break
+[Pipeline] dir
+17:25:23  Running in /var/jenkins_home/workspace/pnk-pipeline/backend
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] sh
+17:25:23  + npm test
+17:25:23  
+17:25:23  > pnk-backend@1.0.0 pretest
+17:25:23  > node -e "require('fs').mkdirSync('reports',{recursive:true})"
+17:25:23  
+17:25:23  
+17:25:23  > pnk-backend@1.0.0 test
+17:25:23  > node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit-backend.xml "test/*.test.js"
+17:25:23  
+17:25:23  {"ts":"2026-12-03T20:25:23.864Z","nivel":"info","evento":"migracion_aplicada","version":"001_esquema_inicial.sql"}
+17:25:23  {"ts":"2026-12-03T20:25:23.875Z","nivel":"info","evento":"migracion_aplicada","version":"002_sesiones_y_auditoria.sql"}
+17:25:24  {"ts":"2026-12-03T20:25:24.625Z","nivel":"info","evento":"login","usuario":"a***@prueba.cl","ip":"127.0.0.0","resultado":"exitoso","usuario_id":2,"rol":"admin"}
+17:25:24  ✔ ASVS 2.2.2 - acepta un ítem con valores dentro del rango (928.686296ms)
+17:25:24  ✔ ASVS 2.2.2 - rechaza puntuación fuera de rango (9) y no la guarda (8.864766ms)
+17:25:24  ✔ ASVS 2.2.2 - rechaza precio negativo (6.016103ms)
+17:25:25  {"ts":"2026-12-03T20:25:25.206Z","nivel":"info","evento":"migracion_aplicada","version":"001_esquema_inicial.sql"}
+17:25:25  {"ts":"2026-12-03T20:25:25.218Z","nivel":"info","evento":"migracion_aplicada","version":"002_sesiones_y_auditoria.sql"}
+17:25:26  {"ts":"2026-12-03T20:25:25.995Z","nivel":"info","evento":"login","usuario":"a***@prueba.cl","ip":"127.0.0.0","resultado":"exitoso","usuario_id":2,"rol":"admin"}
+17:25:26  ✔ ASVS 1.2.4 - búsqueda con apóstrofo legítimo (d'Armando) funciona (1013.248846ms)
+17:25:26  ✔ ASVS 1.2.4 - una inyección SQL se trata como texto y no devuelve todo (5.64458ms)
+17:25:26  {"ts":"2026-12-03T20:25:26.575Z","nivel":"info","evento":"migracion_aplicada","version":"001_esquema_inicial.sql"}
+17:25:26  {"ts":"2026-12-03T20:25:26.587Z","nivel":"info","evento":"migracion_aplicada","version":"002_sesiones_y_auditoria.sql"}
+17:25:27  {"ts":"2026-12-03T20:25:26.995Z","nivel":"info","evento":"login","usuario":"c***@prueba.cl","ip":"127.0.0.0","resultado":"exitoso","usuario_id":3,"rol":"cliente"}
+17:25:27  {"ts":"2026-12-03T20:25:27.010Z","nivel":"info","evento":"login","usuario":"c***@prueba.cl","ip":"127.0.0.0","resultado":"exitoso","usuario_id":4,"rol":"cliente"}
+17:25:27  ✔ ASVS 8.2.2 - cliente1 accede a su propio registro (639.429625ms)
+17:25:27  ✔ ASVS 8.2.2 - cliente2 no puede leer ni borrar el registro de cliente1 (12.563278ms)
+17:25:27  ✔ ASVS 8.2.1 - un cliente no puede ejecutar acciones del rol admin (9.651057ms)
+17:25:27  {"ts":"2026-12-03T20:25:27.585Z","nivel":"info","evento":"migracion_aplicada","version":"001_esquema_inicial.sql"}
+17:25:27  {"ts":"2026-12-03T20:25:27.597Z","nivel":"info","evento":"migracion_aplicada","version":"002_sesiones_y_auditoria.sql"}
+17:25:28  {"ts":"2026-12-03T20:25:28.016Z","nivel":"info","evento":"login","usuario":"c***@prueba.cl","ip":"127.0.0.0","resultado":"exitoso","usuario_id":3,"rol":"cliente"}
+17:25:28  {"ts":"2026-12-03T20:25:28.032Z","nivel":"info","evento":"logout","usuario_id":3,"resultado":"sesion_revocada"}
+17:25:28  ✔ ASVS V6/7.4.1 - antes, durante y después de la sesión (logout invalida el token) (639.032599ms)
+17:25:28  {"ts":"2026-12-03T20:25:28.052Z","nivel":"info","evento":"login","usuario":"c***@prueba.cl","ip":"127.0.0.0","resultado":"exitoso","usuario_id":4,"rol":"cliente"}
+17:25:28  ✔ ASVS 7.3.2 - una sesión vencida ya no da acceso (16.180259ms)
+17:25:28  {"ts":"2026-12-03T20:25:28.066Z","nivel":"warn","evento":"login","usuario":"c***@prueba.cl","ip":"127.0.0.0","resultado":"fallido","motivo":"clave_incorrecta"}
+17:25:28  {"ts":"2026-12-03T20:25:28.427Z","nivel":"warn","evento":"login","usuario":"n***@prueba.cl","ip":"127.0.0.0","resultado":"fallido","motivo":"usuario_inexistente"}
+17:25:28  ✔ ASVS V6 - credenciales incorrectas dan un mensaje genérico (371.140882ms)
+17:25:29  {"ts":"2026-12-03T20:25:28.967Z","nivel":"info","evento":"migracion_aplicada","version":"001_esquema_inicial.sql"}
+17:25:29  {"ts":"2026-12-03T20:25:28.980Z","nivel":"info","evento":"migracion_aplicada","version":"002_sesiones_y_auditoria.sql"}
+17:25:29  ✔ ASVS 16.5.1 - fallo de BD devuelve 500 controlado sin detalles internos (741.940741ms)
+17:25:29  ✔ ASVS 16.5.1 - el health check informa sin-bd sin detalles (17.687543ms)
+17:25:30  {"ts":"2026-12-03T20:25:30.375Z","nivel":"info","evento":"migracion_aplicada","version":"001_esquema_inicial.sql"}
+17:25:30  {"ts":"2026-12-03T20:25:30.388Z","nivel":"info","evento":"migracion_aplicada","version":"002_sesiones_y_auditoria.sql"}
+17:25:31  ✔ ASVS 16.3.1 - login exitoso y fallido quedan registrados sin secretos (619.943096ms)
+17:25:31  ℹ tests 14
+17:25:31  ℹ suites 0
+17:25:31  ℹ pass 14
+17:25:31  ℹ fail 0
+17:25:31  ℹ cancelled 0
+17:25:31  ℹ skipped 0
+17:25:31  ℹ todo 0
+17:25:31  ℹ duration_ms 7472.861832
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // dir
+Post stage
+[Pipeline] sh
+17:25:31  + docker rm -f pg-ci-1
+17:25:31  pg-ci-1
+[Pipeline] junit
+17:25:31  Recording test results
+17:25:32  [Checks API] No suitable checks publisher found.
+[Pipeline] archiveArtifacts
+17:25:32  Archiving artifacts
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (4. Análisis de código y dependencias)
+[Pipeline] parallel
+[Pipeline] { (Branch: SAST ESLint)
+[Pipeline] { (Branch: npm audit)
+[Pipeline] { (Branch: Secretos en Git)
+[Pipeline] stage
+[Pipeline] { (SAST ESLint)
+[Pipeline] stage
+[Pipeline] { (npm audit)
+[Pipeline] stage
+[Pipeline] { (Secretos en Git)
+[Pipeline] dir
+17:25:32  Running in /var/jenkins_home/workspace/pnk-pipeline/backend
+[Pipeline] {
+[Pipeline] dir
+17:25:32  Running in /var/jenkins_home/workspace/pnk-pipeline/backend
+[Pipeline] {
+[Pipeline] sh
+[Pipeline] sh
+[Pipeline] sh
+17:25:32  + docker run --rm --volumes-from jenkins -w /var/jenkins_home/workspace/pnk-pipeline --entrypoint sh zricethezav/gitleaks:v8.21.2 -c git config --global --add safe.directory '*' && gitleaks detect --source . --config .gitleaks.toml --redact --report-path reports/gitleaks.json
+17:25:32  Unable to find image 'zricethezav/gitleaks:v8.21.2' locally
+17:25:32  + npx eslint src test -f json -o ../reports/eslint-backend.json
+17:25:32  + npm audit --omit=dev --json
+17:25:32  v8.21.2: Pulling from zricethezav/gitleaks
+17:25:32  94c7366c1c30: Pulling fs layer
+17:25:32  3e97f466b634: Pulling fs layer
+17:25:32  4874c05f69ad: Pulling fs layer
+17:25:32  43aa3c0c54b2: Pulling fs layer
+17:25:32  43aa3c0c54b2: Waiting
+17:25:33  4874c05f69ad: Verifying Checksum
+17:25:33  4874c05f69ad: Download complete
+17:25:33  94c7366c1c30: Verifying Checksum
+17:25:33  94c7366c1c30: Download complete
+17:25:33  43aa3c0c54b2: Verifying Checksum
+17:25:33  43aa3c0c54b2: Download complete
+17:25:33  3e97f466b634: Verifying Checksum
+17:25:33  3e97f466b634: Download complete
+17:25:33  94c7366c1c30: Pull complete
+[Pipeline] sh
+17:25:34  3e97f466b634: Pull complete
+17:25:34  4874c05f69ad: Pull complete
+17:25:34  43aa3c0c54b2: Pull complete
+17:25:34  Digest: sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46
+17:25:34  Status: Downloaded newer image for zricethezav/gitleaks:v8.21.2
+17:25:34  + npm audit --omit=dev --audit-level=high
+17:25:35  
+17:25:35      ○
+17:25:35      │╲
+17:25:35      │ ○
+17:25:35      ○ ░
+17:25:35      ░    gitleaks
+17:25:35  
+17:25:36  found 0 vulnerabilities
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] dir
+17:25:36  Running in /var/jenkins_home/workspace/pnk-pipeline/frontend
+[Pipeline] {
+[Pipeline] sh
+17:25:36  + npm audit --omit=dev --json
+[Pipeline] sh
+17:25:37  + npx eslint src test
+17:25:41  
+17:25:41  /var/jenkins_home/workspace/pnk-pipeline/backend/src/db.js
+17:25:41    42:38  warning  Found existsSync from package "fs" with non literal argument at index 0    security/detect-non-literal-fs-filename
+17:25:41    49:20  warning  Found readdirSync from package "fs" with non literal argument at index 0   security/detect-non-literal-fs-filename
+17:25:41    65:19  warning  Found readFileSync from package "fs" with non literal argument at index 0  security/detect-non-literal-fs-filename
+17:25:41  
+17:25:41  /var/jenkins_home/workspace/pnk-pipeline/backend/test/helpers.js
+17:25:41    55:3  warning  Found writeFileSync from package "fs" with non literal argument at index 0  security/detect-non-literal-fs-filename
+17:25:41  
+17:25:41  ✖ 4 problems (0 errors, 4 warnings)
+17:25:41  
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+17:25:41  [90m8:25PM[0m [32mINF[0m 23 commits scanned.
+17:25:41  [90m8:25PM[0m [32mINF[0m scan completed in 5.94s
+17:25:41  [90m8:25PM[0m [32mINF[0m no leaks found
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+17:25:42  + true
+[Pipeline] sh
+17:25:42  + npm audit --omit=dev --audit-level=high
+17:25:42  # npm audit report
+17:25:42  
+17:25:42  react-router  6.0.0 - 7.18.2
+17:25:42  Severity: high
+17:25:42  React Router: Open redirect via backslash in <Link> and useNavigate (CVE-2025-68470 bypass) - https://github.com/advisories/GHSA-wrjc-x8rr-h8h6
+17:25:42  React Router: Arbitrary Constructor Injection via deserializeErrors() in React Router SSR Hydration - https://github.com/advisories/GHSA-337j-9hxr-rhxg
+17:25:42  React Router: Open redirect via tab character in redirect() paths — bypass of the CVE-2026-53669 / CVE-2026-40181 normalization - https://github.com/advisories/GHSA-7m2v-44vx-v55w
+17:25:42  React Router: Polynomial-time ReDoS in matchPath and matchRoutes trailing-slash handling - https://github.com/advisories/GHSA-x8j4-g9rr-8j87
+17:25:42  fix available via `npm audit fix --force`
+17:25:42  Will install react-router-dom@7.18.7, which is a breaking change
+17:25:42  node_modules/react-router
+17:25:42    react-router-dom  6.0.0-alpha.0 - 7.17.0
+17:25:42    Depends on vulnerable versions of react-router
+17:25:42    node_modules/react-router-dom
+17:25:42  
+17:25:42  2 vulnerabilities (1 moderate, 1 high)
+17:25:42  
+17:25:42  To address all issues (including breaking changes), run:
+17:25:42    npm audit fix --force
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+17:25:43  Failed in branch npm audit
+[Pipeline] // parallel
+Post stage
+[Pipeline] archiveArtifacts
+17:25:43  Archiving artifacts
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (5. Compilación)
+Stage "5. Compilación" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (6. Despliegue)
+Stage "6. Despliegue" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] sh
+17:25:44  + docker image prune -f
+[Pipeline] echo
+17:25:44  BLOQUEADO: la versión 4a033b6f156628df51df6f5351c3471befe01adb no se desplegó. Revise la etapa fallida y los reportes.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timeout
+[Pipeline] }
+[Pipeline] // timestamps
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+ERROR: script returned exit code 1
+Finished: FAILURE
