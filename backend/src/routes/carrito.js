@@ -55,8 +55,8 @@ router.get('/:id', validar({ params: paramsId }), async (req, res, next) => {
          FROM carrito_items ci
          JOIN items i ON i.id = ci.item_id
          JOIN restaurantes r ON r.id = ci.restaurante_id
-        WHERE ci.id = $1`,
-      [req.params.id]
+        WHERE ci.id = $1 AND ci.usuario_id = $2`,
+      [req.params.id, req.usuario.id]
     );
     if (!rows[0]) return res.status(404).json({ error: 'No encontrado' });
     res.json(rows[0]);
