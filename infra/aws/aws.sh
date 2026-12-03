@@ -264,9 +264,7 @@ JSON
     aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG_NAME" \
       --launch-template LaunchTemplateName="$LT_NAME",Version='$Default' \
       --min-size "$ASG_MIN" --max-size "$ASG_MAX" --desired-capacity "$ASG_DESEADO"
-    aws autoscaling start-instance-refresh --auto-scaling-group-name "$ASG_NAME" \
-      --preferences MinHealthyPercentage=100,MaxHealthyPercentage=200,InstanceWarmup=300 >/dev/null || true
-    echo "ASG actualizado (instance refresh iniciado para aplicar la nueva versión)"
+    echo "ASG actualizado. Para publicar el código en las instancias use: scripts/desplegar.sh pruebas <sha>"
   else
     aws autoscaling create-auto-scaling-group --auto-scaling-group-name "$ASG_NAME" \
       --launch-template LaunchTemplateName="$LT_NAME",Version='$Default' \

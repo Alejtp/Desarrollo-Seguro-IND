@@ -11,8 +11,8 @@
 #  Qué hace:
 #   1. Comprueba que existan los recursos previos (ASG, Target Group, SSM).
 #   2. Registra la versión en SSM (/pnk/app/APP_VERSION).
-#   3. Lanza un "instance refresh" del Auto Scaling Group: crea instancias
-#      nuevas con esa versión ANTES de retirar las antiguas (100 % sanas).
+#   3. Reemplazo progresivo en el Auto Scaling Group: lanza instancias nuevas
+#      con esa versión, espera que estén sanas y luego retira las antiguas.
 #   4. Verifica por la URL pública que /api/health responde y que
 #      /api/version devuelve exactamente la versión desplegada.
 #  Códigos de salida: 0 OK · 1 despliegue o verificación fallida ·
@@ -62,31 +62,51 @@ info "Para volver atrás: scripts/desplegar.sh $AMBIENTE $ANTERIOR"
 aws ssm put-parameter --name "$PARAM_PREFIX/APP_VERSION" --value "$VERSION" --type String --overwrite >/dev/null
 info "Versión registrada en SSM ($PARAM_PREFIX/APP_VERSION)"
 
-# --------------------------------------------------- 3. instance refresh
-# Si hubiera un refresh en curso, se cancela para aplicar la versión nueva.
-EN_CURSO=$(aws autoscaling describe-instance-refreshes --auto-scaling-group-name "$ASG_NAME" \
-  --query "InstanceRefreshes[?Status=='InProgress' || Status=='Pending'].InstanceRefreshId" --output text)
-if [[ -n "$EN_CURSO" ]]; then
-  info "Cancelando refresh en curso $EN_CURSO"
-  aws autoscaling cancel-instance-refresh --auto-scaling-group-name "$ASG_NAME" >/dev/null || true
-  sleep 30
-fi
-REFRESH_ID=$(aws autoscaling start-instance-refresh --auto-scaling-group-name "$ASG_NAME" \
-  --preferences '{"MinHealthyPercentage":100,"MaxHealthyPercentage":200,"InstanceWarmup":300,"SkipMatching":false}' \
-  --query InstanceRefreshId --output text) || err "no se pudo iniciar el instance refresh"
-info "Instance refresh $REFRESH_ID iniciado (se crean instancias nuevas antes de retirar las antiguas)"
+# ------------------------------------------------ 3. reemplazo progresivo
+# AWS Academy bloquea StartInstanceRefresh (SCP), así que el reemplazo se hace
+# con las operaciones permitidas: primero se DUPLICA la capacidad (las nuevas
+# instancias leen la versión desde SSM al arrancar), se espera a que estén
+# sanas en el balanceador y luego se reduce la capacidad con la política
+# OldestInstance, que retira las instancias antiguas. Nunca quedan menos
+# destinos sanos que al comenzar.
+ids_servicio() {
+  aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG_NAME" \
+    --query 'AutoScalingGroups[0].Instances[?LifecycleState==`InService`].InstanceId' --output text | tr '\t' '\n' | sort
+}
+sanos_tg() {
+  aws elbv2 describe-target-health --target-group-arn "$TG_ARN" \
+    --query 'TargetHealthDescriptions[?TargetHealth.State==`healthy`].Target.Id' --output text | tr '\t' '\n' | sort
+}
+read -r MIN MAX DESEADO < <(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG_NAME" \
+  --query 'AutoScalingGroups[0].[MinSize,MaxSize,DesiredCapacity]' --output text)
+ANTIGUAS=$(ids_servicio)
+N=$(echo "$ANTIGUAS" | grep -c . || true); (( N < MIN )) && N=$MIN
+DOBLE=$((N * 2)); MAX_TMP=$(( DOBLE > MAX ? DOBLE : MAX ))
+info "Instancias actuales ($N): $(echo $ANTIGUAS)"
+info "Lanzando $N instancias nuevas con la versión $VERSION (capacidad $N -> $DOBLE)"
+aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG_NAME" \
+  --termination-policies OldestInstance --max-size "$MAX_TMP" --desired-capacity "$DOBLE"
 
 INICIO=$(date +%s)
 while true; do
-  read -r ESTADO PORC < <(aws autoscaling describe-instance-refreshes --auto-scaling-group-name "$ASG_NAME" \
-    --instance-refresh-ids "$REFRESH_ID" --query 'InstanceRefreshes[0].[Status,PercentageComplete]' --output text)
-  info "Refresh: $ESTADO (${PORC:-0} %)"
-  case "$ESTADO" in
-    Successful) break ;;
-    Failed|Cancelled|RollbackSuccessful|RollbackFailed) err "el instance refresh terminó en estado $ESTADO" ;;
-  esac
-  (( $(date +%s) - INICIO > TIMEOUT_REFRESH )) && err "tiempo de espera agotado ($TIMEOUT_REFRESH s)"
+  NUEVAS_SANAS=$(comm -23 <(sanos_tg) <(echo "$ANTIGUAS") | grep -c . || true)
+  info "Instancias nuevas sanas en el balanceador: $NUEVAS_SANAS de $N"
+  (( NUEVAS_SANAS >= N )) && break
+  if (( $(date +%s) - INICIO > TIMEOUT_REFRESH )); then
+    info "Tiempo agotado: se vuelve a la capacidad original"
+    aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG_NAME" --max-size "$MAX" --desired-capacity "$DESEADO"
+    err "las instancias nuevas no quedaron sanas (revise /var/log/pnk-user-data.log)"
+  fi
   sleep 30
+done
+
+info "Retirando las $N instancias antiguas (capacidad $DOBLE -> $N, política OldestInstance)"
+aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG_NAME" --desired-capacity "$N" --max-size "$MAX"
+for _ in $(seq 1 40); do
+  QUEDAN=$(comm -12 <(ids_servicio) <(echo "$ANTIGUAS") | grep -c . || true)
+  (( QUEDAN == 0 )) && break
+  info "Antiguas aún en servicio: $QUEDAN"
+  sleep 15
 done
 
 # --------------------------------------------------------- 4. verificación

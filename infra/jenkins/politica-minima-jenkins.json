@@ -18,9 +18,7 @@
       "Effect": "Allow",
       "Action": [
         "autoscaling:DescribeAutoScalingGroups",
-        "autoscaling:DescribeInstanceRefreshes",
-        "autoscaling:StartInstanceRefresh",
-        "autoscaling:CancelInstanceRefresh"
+        "autoscaling:UpdateAutoScalingGroup"
       ],
       "Resource": "*"
     },

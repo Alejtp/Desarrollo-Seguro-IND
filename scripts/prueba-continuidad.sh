@@ -6,8 +6,8 @@
 #  Uso:  scripts/prueba-continuidad.sh <url-base> [segundos_por_fase]
 #  Ej.:  scripts/prueba-continuidad.sh https://pnk.ejemplo.cl 60
 #
-#  Fases:  ANTES (2 destinos sanos) -> DURANTE (1 destino en Standby, el ALB
-#          lo saca con connection draining) -> DESPUES (destino restituido).
+#  Fases:  ANTES (2 destinos sanos) -> DURANTE (1 destino desregistrado del
+#          Target Group, el ALB lo saca con connection draining) -> DESPUES (destino restituido).
 #  Ruta:   /api/health  — dinámica, Cache-Control: no-store, pasa por Node.js
 #          y PostgreSQL; se agrega ?t=<nanosegundos> para evitar cualquier caché.
 #  Salida: reports/continuidad-<fecha>.csv  +  resumen (errores y duración
@@ -50,25 +50,32 @@ trap 'touch /tmp/pnk-parar; wait $PID 2>/dev/null || true' EXIT
 
 echo "[$(date -u +%T)] Fase ANTES ($FASE s) con ambos destinos sanos"; sleep "$FASE"
 
-# Retiro controlado: Standby saca la instancia del Target Group con draining
-# sin que el Auto Scaling Group la reemplace. Se baja el mínimo temporalmente.
-INSTANCIA=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" \
-  --query 'AutoScalingGroups[0].Instances[?LifecycleState==`InService`].InstanceId | [0]' --output text)
-MIN_ORIG=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" --query 'AutoScalingGroups[0].MinSize' --output text)
+# Retiro controlado: se desregistra la instancia del Target Group (el ALB
+# deja de enviarle tráfico nuevo tras el connection draining de 30 s).
+# Mientras dure la prueba el ASG usa health check EC2 para no reemplazarla
+# (se evita EnterStandby, que el laboratorio puede bloquear igual que el
+# instance refresh); al final se restituye todo.
+INSTANCIA=$(aws elbv2 describe-target-health --target-group-arn "$TG_ARN" \
+  --query 'TargetHealthDescriptions[?TargetHealth.State==`healthy`].Target.Id | [0]' --output text)
+TIPO_ORIG=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG" --query 'AutoScalingGroups[0].HealthCheckType' --output text)
+restituir() {
+  aws elbv2 register-targets --target-group-arn "$TG_ARN" --targets Id="$INSTANCIA" 2>/dev/null || true
+  aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG" --health-check-type "$TIPO_ORIG" 2>/dev/null || true
+}
+trap 'restituir; touch /tmp/pnk-parar; wait $PID 2>/dev/null || true' EXIT
 echo DURANTE > /tmp/pnk-fase
-echo "[$(date -u +%T)] Retirando $INSTANCIA del balanceador (Standby)"
-aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG" --min-size 1
-aws autoscaling enter-standby --auto-scaling-group-name "$ASG" --instance-ids "$INSTANCIA" --should-decrement-desired-capacity >/dev/null
+echo "[$(date -u +%T)] Retirando $INSTANCIA del balanceador (deregister-targets)"
+aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG" --health-check-type EC2
+aws elbv2 deregister-targets --target-group-arn "$TG_ARN" --targets Id="$INSTANCIA"
 sleep "$FASE"
 echo "Destinos durante el retiro: $(estado_destinos)"
 
 echo "[$(date -u +%T)] Restituyendo $INSTANCIA"
-aws autoscaling exit-standby --auto-scaling-group-name "$ASG" --instance-ids "$INSTANCIA" >/dev/null
-aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG" --min-size "$MIN_ORIG"
+restituir
 for _ in $(seq 1 40); do estado_destinos | grep -q "$INSTANCIA healthy" && break; sleep 5; done
 echo DESPUES > /tmp/pnk-fase
 echo "[$(date -u +%T)] Fase DESPUES ($FASE s). Destinos: $(estado_destinos)"; sleep "$FASE"
-touch /tmp/pnk-parar; wait $PID 2>/dev/null || true; trap - EXIT
+trap - EXIT; touch /tmp/pnk-parar; wait $PID 2>/dev/null || true
 
 # ------------------------------------------------------------- resumen
 echo; echo "================ RESUMEN ($CSV) ================"
