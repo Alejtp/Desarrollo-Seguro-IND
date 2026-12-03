@@ -84,8 +84,15 @@ N=$(echo "$ANTIGUAS" | grep -c . || true); (( N < MIN )) && N=$MIN
 DOBLE=$((N * 2)); MAX_TMP=$(( DOBLE > MAX ? DOBLE : MAX ))
 info "Instancias actuales ($N): $(echo $ANTIGUAS)"
 info "Lanzando $N instancias nuevas con la versión $VERSION (capacidad $N -> $DOBLE)"
+# El mínimo también sube temporalmente a $DOBLE: así la política de escalado
+# por CPU (que con poca carga quiere reducir) no puede revertir la capacidad
+# mientras dura el despliegue.
 aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG_NAME" \
-  --termination-policies OldestInstance --max-size "$MAX_TMP" --desired-capacity "$DOBLE"
+  --termination-policies OldestInstance --min-size "$DOBLE" --max-size "$MAX_TMP" --desired-capacity "$DOBLE"
+sleep 5
+APLICADA=$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names "$ASG_NAME" \
+  --query 'AutoScalingGroups[0].DesiredCapacity' --output text)
+[[ "$APLICADA" == "$DOBLE" ]] || err "AWS no aplicó el cambio de capacidad (deseada=$APLICADA, esperada=$DOBLE)"
 
 INICIO=$(date +%s)
 while true; do
@@ -94,14 +101,14 @@ while true; do
   (( NUEVAS_SANAS >= N )) && break
   if (( $(date +%s) - INICIO > TIMEOUT_REFRESH )); then
     info "Tiempo agotado: se vuelve a la capacidad original"
-    aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG_NAME" --max-size "$MAX" --desired-capacity "$DESEADO"
+    aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG_NAME" --min-size "$MIN" --max-size "$MAX" --desired-capacity "$DESEADO"
     err "las instancias nuevas no quedaron sanas (revise /var/log/pnk-user-data.log)"
   fi
   sleep 30
 done
 
 info "Retirando las $N instancias antiguas (capacidad $DOBLE -> $N, política OldestInstance)"
-aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG_NAME" --desired-capacity "$N" --max-size "$MAX"
+aws autoscaling update-auto-scaling-group --auto-scaling-group-name "$ASG_NAME" --min-size "$MIN" --desired-capacity "$N" --max-size "$MAX"
 for _ in $(seq 1 40); do
   QUEDAN=$(comm -12 <(ids_servicio) <(echo "$ANTIGUAS") | grep -c . || true)
   (( QUEDAN == 0 )) && break
