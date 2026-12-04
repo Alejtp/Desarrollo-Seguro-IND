@@ -1,0 +1,280 @@
+Started by user Alejandro Joel Tapia Paz
+Obtained Jenkinsfile from git https://github.com/Alejtp/Desarrollo-Seguro-IND.git
+[Pipeline] Start of Pipeline
+[Pipeline] node
+Running on Jenkins in /var/jenkins_home/workspace/pnk-pipeline
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (Declarative: Checkout SCM)
+[Pipeline] checkout
+The recommended git tool is: git
+No credentials specified
+ > git rev-parse --resolve-git-dir /var/jenkins_home/workspace/pnk-pipeline/.git # timeout=10
+Fetching changes from the remote Git repository
+ > git config remote.origin.url https://github.com/Alejtp/Desarrollo-Seguro-IND.git # timeout=10
+Fetching upstream changes from https://github.com/Alejtp/Desarrollo-Seguro-IND.git
+ > git --version # timeout=10
+ > git --version # 'git version 2.47.3'
+ > git fetch --tags --force --progress -- https://github.com/Alejtp/Desarrollo-Seguro-IND.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+ > git rev-parse refs/remotes/origin/alejandro^{commit} # timeout=10
+Checking out Revision c25cac5db7dc79550adcb11b596fbe6c1b49d2ef (refs/remotes/origin/alejandro)
+ > git config core.sparsecheckout # timeout=10
+ > git checkout -f c25cac5db7dc79550adcb11b596fbe6c1b49d2ef # timeout=10
+Commit message: "feat(carrito): detalle de la línea con el nombre del restaurante"
+ > git rev-list --no-walk 1e413b03a975b209802606307072f59efc3a4bec # timeout=10
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] timestamps
+[Pipeline] {
+[Pipeline] timeout
+20:07:55  Timeout set to expire in 1 hr 15 min
+[Pipeline] {
+[Pipeline] stage
+[Pipeline] { (1. Obtener commit)
+[Pipeline] checkout
+20:07:55  The recommended git tool is: git
+20:07:55  No credentials specified
+20:07:55   > git rev-parse --resolve-git-dir /var/jenkins_home/workspace/pnk-pipeline/.git # timeout=10
+20:07:55  Fetching changes from the remote Git repository
+20:07:55   > git config remote.origin.url https://github.com/Alejtp/Desarrollo-Seguro-IND.git # timeout=10
+20:07:55  Fetching upstream changes from https://github.com/Alejtp/Desarrollo-Seguro-IND.git
+20:07:55   > git --version # timeout=10
+20:07:55   > git --version # 'git version 2.47.3'
+20:07:55   > git fetch --tags --force --progress -- https://github.com/Alejtp/Desarrollo-Seguro-IND.git +refs/heads/*:refs/remotes/origin/* # timeout=10
+20:07:55   > git rev-parse refs/remotes/origin/alejandro^{commit} # timeout=10
+20:07:55  Checking out Revision c25cac5db7dc79550adcb11b596fbe6c1b49d2ef (refs/remotes/origin/alejandro)
+20:07:55   > git config core.sparsecheckout # timeout=10
+20:07:55   > git checkout -f c25cac5db7dc79550adcb11b596fbe6c1b49d2ef # timeout=10
+20:07:55  Commit message: "feat(carrito): detalle de la línea con el nombre del restaurante"
+[Pipeline] script
+[Pipeline] {
+[Pipeline] sh
+20:07:55  + git rev-parse HEAD
+[Pipeline] sh
+20:07:56  + git log -1 --pretty=%s
+[Pipeline] }
+[Pipeline] // script
+[Pipeline] sh
+20:07:56  + git log -1 --pretty=Commit %H%nAutor: %an%nFecha: %ad%nMensaje: %s
+20:07:56  Commit c25cac5db7dc79550adcb11b596fbe6c1b49d2ef
+20:07:56  Autor: Alejandro Tapia
+20:07:56  Fecha: Thu Dec 3 18:03:55 2026 -0300
+20:07:56  Mensaje: feat(carrito): detalle de la línea con el nombre del restaurante
+[Pipeline] sh
+20:07:56  + mkdir -p reports
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (2. Instalar dependencias)
+[Pipeline] parallel
+[Pipeline] { (Branch: backend)
+[Pipeline] { (Branch: frontend)
+[Pipeline] stage
+[Pipeline] { (backend)
+[Pipeline] stage
+[Pipeline] { (frontend)
+[Pipeline] dir
+20:07:56  Running in /var/jenkins_home/workspace/pnk-pipeline/backend
+[Pipeline] {
+[Pipeline] dir
+20:07:56  Running in /var/jenkins_home/workspace/pnk-pipeline/frontend
+[Pipeline] {
+[Pipeline] sh
+[Pipeline] sh
+20:07:57  + npm ci
+20:07:57  + npm ci
+20:08:00  npm warn deprecated eslint@9.39.5: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+20:08:00  
+20:08:00  added 67 packages in 3s
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+20:08:00  
+20:08:00  added 229 packages in 4s
+[Pipeline] }
+[Pipeline] // dir
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // parallel
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (3. Pruebas)
+[Pipeline] sh
+20:08:01  + docker run -d --rm --name pg-ci-4 --network ci -e POSTGRES_USER=pnk -e POSTGRES_PASSWORD=ci-temporal -e POSTGRES_DB=pnk_test postgres:16-alpine
+20:08:01  8b56b397e6eacb098ad1d5b7e653d01490f05978b3be70e55bc85d4dbcfa284c
+20:08:01  + seq 1 30
+20:08:01  + docker exec pg-ci-4 pg_isready -U pnk -d pnk_test
+20:08:01  /run/postgresql:5432 - no response
+20:08:01  + sleep 2
+20:08:04  + docker exec pg-ci-4 pg_isready -U pnk -d pnk_test
+20:08:04  /run/postgresql:5432 - accepting connections
+20:08:04  + break
+[Pipeline] dir
+20:08:04  Running in /var/jenkins_home/workspace/pnk-pipeline/backend
+[Pipeline] {
+[Pipeline] withEnv
+[Pipeline] {
+[Pipeline] sh
+20:08:04  + npm test
+20:08:04  
+20:08:04  > pnk-backend@1.0.0 pretest
+20:08:04  > node -e "require('fs').mkdirSync('reports',{recursive:true})"
+20:08:04  
+20:08:04  
+20:08:04  > pnk-backend@1.0.0 test
+20:08:04  > node --test --test-concurrency=1 --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=reports/junit-backend.xml "test/*.test.js"
+20:08:04  
+20:08:05  {"ts":"2026-12-03T23:08:05.284Z","nivel":"info","evento":"migracion_aplicada","version":"001_esquema_inicial.sql"}
+20:08:05  {"ts":"2026-12-03T23:08:05.295Z","nivel":"info","evento":"migracion_aplicada","version":"002_sesiones_y_auditoria.sql"}
+20:08:06  {"ts":"2026-12-03T23:08:06.048Z","nivel":"info","evento":"login","usuario":"a***@prueba.cl","ip":"127.0.0.0","resultado":"exitoso","usuario_id":2,"rol":"admin"}
+20:08:06  ✔ ASVS 2.2.2 - acepta un ítem con valores dentro del rango (938.509352ms)
+20:08:06  ✔ ASVS 2.2.2 - rechaza puntuación fuera de rango (9) y no la guarda (8.784215ms)
+20:08:06  ✔ ASVS 2.2.2 - rechaza precio negativo (6.056611ms)
+20:08:06  {"ts":"2026-12-03T23:08:06.626Z","nivel":"info","evento":"migracion_aplicada","version":"001_esquema_inicial.sql"}
+20:08:06  {"ts":"2026-12-03T23:08:06.637Z","nivel":"info","evento":"migracion_aplicada","version":"002_sesiones_y_auditoria.sql"}
+20:08:07  {"ts":"2026-12-03T23:08:07.387Z","nivel":"info","evento":"login","usuario":"a***@prueba.cl","ip":"127.0.0.0","resultado":"exitoso","usuario_id":2,"rol":"admin"}
+20:08:07  ✔ ASVS 1.2.4 - búsqueda con apóstrofo legítimo (d'Armando) funciona (985.133231ms)
+20:08:07  ✔ ASVS 1.2.4 - una inyección SQL se trata como texto y no devuelve todo (5.71012ms)
+20:08:07  {"ts":"2026-12-03T23:08:07.960Z","nivel":"info","evento":"migracion_aplicada","version":"001_esquema_inicial.sql"}
+20:08:07  {"ts":"2026-12-03T23:08:07.971Z","nivel":"info","evento":"migracion_aplicada","version":"002_sesiones_y_auditoria.sql"}
+20:08:08  {"ts":"2026-12-03T23:08:08.384Z","nivel":"info","evento":"login","usuario":"c***@prueba.cl","ip":"127.0.0.0","resultado":"exitoso","usuario_id":3,"rol":"cliente"}
+20:08:08  {"ts":"2026-12-03T23:08:08.399Z","nivel":"info","evento":"login","usuario":"c***@prueba.cl","ip":"127.0.0.0","resultado":"exitoso","usuario_id":4,"rol":"cliente"}
+20:08:08  ✔ ASVS 8.2.2 - cliente1 accede a su propio registro (641.003055ms)
+20:08:08  ✖ ASVS 8.2.2 - cliente2 no puede leer ni borrar el registro de cliente1 (14.548896ms)
+20:08:08  ✔ ASVS 8.2.1 - un cliente no puede ejecutar acciones del rol admin (11.47698ms)
+20:08:09  {"ts":"2026-12-03T23:08:08.983Z","nivel":"info","evento":"migracion_aplicada","version":"001_esquema_inicial.sql"}
+20:08:09  {"ts":"2026-12-03T23:08:08.995Z","nivel":"info","evento":"migracion_aplicada","version":"002_sesiones_y_auditoria.sql"}
+20:08:09  {"ts":"2026-12-03T23:08:09.412Z","nivel":"info","evento":"login","usuario":"c***@prueba.cl","ip":"127.0.0.0","resultado":"exitoso","usuario_id":3,"rol":"cliente"}
+20:08:09  {"ts":"2026-12-03T23:08:09.427Z","nivel":"info","evento":"logout","usuario_id":3,"resultado":"sesion_revocada"}
+20:08:09  ✔ ASVS V6/7.4.1 - antes, durante y después de la sesión (logout invalida el token) (643.162511ms)
+20:08:09  {"ts":"2026-12-03T23:08:09.446Z","nivel":"info","evento":"login","usuario":"c***@prueba.cl","ip":"127.0.0.0","resultado":"exitoso","usuario_id":4,"rol":"cliente"}
+20:08:09  ✔ ASVS 7.3.2 - una sesión vencida ya no da acceso (15.65755ms)
+20:08:09  {"ts":"2026-12-03T23:08:09.460Z","nivel":"warn","evento":"login","usuario":"c***@prueba.cl","ip":"127.0.0.0","resultado":"fallido","motivo":"clave_incorrecta"}
+20:08:09  {"ts":"2026-12-03T23:08:09.811Z","nivel":"warn","evento":"login","usuario":"n***@prueba.cl","ip":"127.0.0.0","resultado":"fallido","motivo":"usuario_inexistente"}
+20:08:09  ✔ ASVS V6 - credenciales incorrectas dan un mensaje genérico (360.176908ms)
+20:08:10  {"ts":"2026-12-03T23:08:10.344Z","nivel":"info","evento":"migracion_aplicada","version":"001_esquema_inicial.sql"}
+20:08:10  {"ts":"2026-12-03T23:08:10.357Z","nivel":"info","evento":"migracion_aplicada","version":"002_sesiones_y_auditoria.sql"}
+20:08:10  ✔ ASVS 16.5.1 - fallo de BD devuelve 500 controlado sin detalles internos (600.752964ms)
+20:08:10  ✔ ASVS 16.5.1 - el health check informa sin-bd sin detalles (5.270834ms)
+20:08:11  {"ts":"2026-12-03T23:08:11.307Z","nivel":"info","evento":"migracion_aplicada","version":"001_esquema_inicial.sql"}
+20:08:11  {"ts":"2026-12-03T23:08:11.319Z","nivel":"info","evento":"migracion_aplicada","version":"002_sesiones_y_auditoria.sql"}
+20:08:11  ✔ ASVS 16.3.1 - login exitoso y fallido quedan registrados sin secretos (648.338172ms)
+20:08:11  ℹ tests 14
+20:08:11  ℹ suites 0
+20:08:11  ℹ pass 13
+20:08:11  ℹ fail 1
+20:08:11  ℹ cancelled 0
+20:08:11  ℹ skipped 0
+20:08:11  ℹ todo 0
+20:08:11  ℹ duration_ms 7003.120023
+20:08:11  
+20:08:11  ✖ failing tests:
+20:08:11  
+20:08:11  test at test/03_autorizacion.test.js:25:1
+20:08:11  ✖ ASVS 8.2.2 - cliente2 no puede leer ni borrar el registro de cliente1 (14.548896ms)
+20:08:11    AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+20:08:11    
+20:08:11    200 !== 404
+20:08:11    
+20:08:11        at TestContext.<anonymous> (/var/jenkins_home/workspace/pnk-pipeline/backend/test/03_autorizacion.test.js:34:10)
+20:08:11        at process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+20:08:11        at async Test.run (node:internal/test_runner/test:1054:7)
+20:08:11        at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+20:08:11      generatedMessage: true,
+20:08:11      code: 'ERR_ASSERTION',
+20:08:11      actual: 200,
+20:08:11      expected: 404,
+20:08:11      operator: 'strictEqual',
+20:08:11      diff: 'simple'
+20:08:11    }
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // dir
+Post stage
+[Pipeline] sh
+20:08:12  + docker rm -f pg-ci-4
+20:08:12  pg-ci-4
+[Pipeline] junit
+20:08:12  Recording test results
+20:08:12  [Checks API] No suitable checks publisher found.
+[Pipeline] archiveArtifacts
+20:08:12  Archiving artifacts
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (4. Análisis de código y dependencias)
+Stage "4. Análisis de código y dependencias" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] parallel
+[Pipeline] { (Branch: SAST ESLint)
+[Pipeline] { (Branch: npm audit)
+[Pipeline] { (Branch: Secretos en Git)
+[Pipeline] stage
+[Pipeline] { (SAST ESLint)
+[Pipeline] stage
+[Pipeline] { (npm audit)
+[Pipeline] stage
+[Pipeline] { (Secretos en Git)
+Stage "SAST ESLint" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+Stage "npm audit" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+Stage "Secretos en Git" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] // stage
+[Pipeline] // stage
+[Pipeline] }
+20:08:12  Failed in branch SAST ESLint
+[Pipeline] }
+20:08:12  Failed in branch npm audit
+[Pipeline] }
+20:08:13  Failed in branch Secretos en Git
+[Pipeline] // parallel
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (5. Compilación)
+Stage "5. Compilación" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (6. Despliegue)
+Stage "6. Despliegue" skipped due to earlier failure(s)
+[Pipeline] getContext
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] stage
+[Pipeline] { (Declarative: Post Actions)
+[Pipeline] sh
+20:08:13  + docker image prune -f
+[Pipeline] echo
+20:08:13  BLOQUEADO: la versión c25cac5db7dc79550adcb11b596fbe6c1b49d2ef no se desplegó. Revise la etapa fallida y los reportes.
+[Pipeline] }
+[Pipeline] // stage
+[Pipeline] }
+[Pipeline] // timeout
+[Pipeline] }
+[Pipeline] // timestamps
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // withEnv
+[Pipeline] }
+[Pipeline] // node
+[Pipeline] End of Pipeline
+ERROR: script returned exit code 1
+Finished: FAILURE
